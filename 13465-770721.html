@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prueba Juan Diego</title>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        padding: 20px;
+        max-width: 600px;
+      }
+      h1 {
+        font-size: 1.3em;
+      }
+      table {
+        margin: 15px 0;
+      }
+      td {
+        padding: 5px 10px;
+      }
+      input[type="time"] {
+        padding: 5px;
+      }
+      button {
+        padding: 10px 20px;
+        margin-top: 10px;
+        cursor: pointer;
+      }
+      #resultados {
+        margin-top: 20px;
+      }
+      #resultados ul {
+        list-style: none;
+        padding: 0;
+      }
+      #resultados li {
+        padding: 5px 0;
+      }
+      .chart {
+        width: 100%;
+        max-width: 400px;
+        height: 200px;
+        margin-top: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Calculadora de horas por concepto</h1>
+
+    <p><b>Configuración de conceptos</b></p>
+    <table>
+      <tr>
+        <td>HO</td>
+        <td><input type="time" id="ho_start" value="08:00" /></td>
+        <td>a</td>
+        <td><input type="time" id="ho_end" value="17:59" /></td>
+      </tr>
+      <tr>
+        <td>HED</td>
+        <td><input type="time" id="hed_start" value="18:00" /></td>
+        <td>a</td>
+        <td><input type="time" id="hed_end" value="20:59" /></td>
+      </tr>
+      <tr>
+        <td>HEN</td>
+        <td><input type="time" id="hen_start" value="21:00" /></td>
+        <td>a</td>
+        <td><input type="time" id="hen_end" value="05:59" /></td>
+      </tr>
+    </table>
+
+    <p><b>Horario</b></p>
+    <p>
+      Entrada: <input type="time" id="entrada" value="00:00" /> Salida:
+      <input type="time" id="salida" value="10:30" />
+    </p>
+
+    <button id="btnCalcular">Calcular</button>
+
+    <div id="resultados" style="display: none">
+      <p><b>Resultado:</b></p>
+      <ul id="lista"></ul>
+      <canvas id="chartBar" class="chart"></canvas>
+    </div>
+
+    <script>
+      var url =
+        "https://falconcloud.co/site_srv10_ph/site/api/qserv.php/13465-770721";
+
+      function armarConcepts() {
+        return [
+          {
+            id: "HO",
+            name: "HO",
+            start: $("#ho_start").val(),
+            end: $("#ho_end").val(),
+          },
+          {
+            id: "HED",
+            name: "HED",
+            start: $("#hed_start").val(),
+            end: $("#hed_end").val(),
+          },
+          {
+            id: "HEN",
+            name: "HEN",
+            start: $("#hen_start").val(),
+            end: $("#hen_end").val(),
+          },
+        ];
+      }
+
+      var miChart = null;
+
+      function mostrarResultado(data) {
+        var html = "";
+        if (data.HO) html += "<li>HO: " + data.HO + " h</li>";
+        if (data.HED) html += "<li>HED: " + data.HED + " h</li>";
+        if (data.HEN) html += "<li>HEN: " + data.HEN + " h</li>";
+        $("#lista").html(html);
+        $("#resultados").show();
+
+        var labels = [];
+        var valores = [];
+        if (data.HO) {
+          labels.push("HO");
+          valores.push(data.HO);
+        }
+        if (data.HED) {
+          labels.push("HED");
+          valores.push(data.HED);
+        }
+        if (data.HEN) {
+          labels.push("HEN");
+          valores.push(data.HEN);
+        }
+
+        if (miChart) miChart.destroy();
+        miChart = new Chart(document.getElementById("chartBar"), {
+          type: "bar",
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: "Horas",
+                data: valores,
+                backgroundColor: ["#6ab04c", "#f9ca24", "#a29bfe"],
+              },
+            ],
+          },
+          options: { scales: { y: { beginAtZero: true } } },
+        });
+      }
+
+      $("#btnCalcular").on("click", function () {
+        var payload = {
+          attendanceIn: $("#entrada").val(),
+          attendanceOut: $("#salida").val(),
+          concepts: armarConcepts(),
+        };
+
+        $.ajax({
+          type: "POST",
+          url: url,
+          contentType: "application/json",
+          data: JSON.stringify(payload),
+          dataType: "json",
+          success: function (response) {
+            mostrarResultado(response);
+          },
+          error: function (xhr, status, error) {
+            console.log("Error al calcular horas: " + error);
+          },
+        });
+      });
+    </script>
+  </body>
+</html>
